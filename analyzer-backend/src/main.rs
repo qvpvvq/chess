@@ -2,7 +2,10 @@ mod core;
 mod errors;
 mod service;
 
-use axum::{Router, routing::post};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 use core::Analyzer;
 use service::http::{handle_analyze_full_game, handle_bot_move};
 use std::env;
@@ -28,6 +31,7 @@ async fn main() -> Result<(), async_nats::Error> {
     let app = Router::new()
         .route("/analyze_game", post(handle_analyze_full_game))
         .route("/fen", post(handle_bot_move))
+        .route("/health", get(|| async { "OK" }))
         .with_state(Arc::clone(&state));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     axum::serve(listener, app).await.unwrap();
