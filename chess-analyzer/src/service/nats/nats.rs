@@ -29,7 +29,7 @@ pub async fn run_nats(state: AppState) -> Result<(), AppError> {
                 error!("Stockfish is dead. {e}");
                 return Err(AppError::EngineError(e));
             }
-            Err(e) => info!("NATS недоступен для потребления: {e}"),
+            Err(_) => {}
         }
     }
 }
@@ -83,7 +83,7 @@ async fn publish_message(
                 msg_id, msg_version, subject, e
             ))
         })?;
-    tracing::info!("Ответ с id: {msg_id} опубликовано");
+    tracing::info!("Ответ с id: {msg_id} опубликован в {subject}");
     // Проверка: подтвердил ли Jetstream, то, что сообщение опубликовалось
     ack_future.await.map_err(|e| {
         AppError::NatsError(format!(

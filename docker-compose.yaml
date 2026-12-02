@@ -43,9 +43,15 @@ services:
     environment:
       NATS_URL: nats://nats:4222
       STOCKFISH_NAME: stockfish
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 512M
     depends_on:
       nats:
         condition: service_healthy
+
 
 volumes:
   pgdata:
