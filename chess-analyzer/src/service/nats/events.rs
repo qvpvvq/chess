@@ -34,3 +34,17 @@ pub enum NatsBotResponseEvent {
         error: String,
     },
 }
+impl NatsBotResponseEvent {
+    pub fn game_id(&self) -> String {
+        match self {
+            NatsBotResponseEvent::Ok { game_id, .. } => game_id.clone(),
+            NatsBotResponseEvent::Error { game_id, .. } => game_id.clone(),
+        }
+    }
+    pub fn version(&self) -> u64 {
+        match self {
+            NatsBotResponseEvent::Ok { version, .. } => *version,
+            NatsBotResponseEvent::Error { version, .. } => *version,
+        }
+    }
+}
