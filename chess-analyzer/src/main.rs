@@ -23,7 +23,7 @@ async fn main() -> Result<(), async_nats::Error> {
     let engine_path = Arc::new(format!("./bin/{}", engine_filename));
     let analyzer = Analyzer::new(&engine_path).expect("Не удалось запустить Stockfish");
     let state: Arc<Mutex<Analyzer>> = Arc::new(Mutex::new(analyzer));
-    tracing::info!("State инициализирован");
+    tracing::info!("state initialized");
     let nats_state = Arc::clone(&state);
     tokio::spawn(async move {
         if let Err(e) = run_nats(nats_state).await {
