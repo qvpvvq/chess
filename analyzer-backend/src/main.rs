@@ -17,11 +17,13 @@ use crate::service::nats::run_nats;
 #[tokio::main]
 async fn main() -> Result<(), async_nats::Error> {
     dotenvy::dotenv().ok();
+    tracing_subscriber::fmt::init();
     let engine_base_name = env::var("STOCKFISH_NAME").expect("Ошибка связанная с env");
     let engine_filename = format!("{}{}", engine_base_name, env::consts::EXE_SUFFIX);
     let engine_path = Arc::new(format!("./bin/{}", engine_filename));
     let analyzer = Analyzer::new(&engine_path).expect("Не удалось запустить Stockfish");
     let state: Arc<Mutex<Analyzer>> = Arc::new(Mutex::new(analyzer));
+    tracing::info!("State инициализирован");
     let nats_state = Arc::clone(&state);
     tokio::spawn(async move {
         if let Err(e) = run_nats(nats_state).await {
@@ -34,6 +36,7 @@ async fn main() -> Result<(), async_nats::Error> {
         .route("/health", get(|| async { "OK" }))
         .with_state(Arc::clone(&state));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    tracing::info!("HTTP server running on 0.0.0.0:3000");
     axum::serve(listener, app).await.unwrap();
     Ok(())
 }
