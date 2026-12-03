@@ -11,14 +11,15 @@ pub enum AppError {
     BadPgn(String),             // Невалидный PGN (Вина клиента)
     BadFen(String),             // Невалидный FEN (вина клиента)
     EngineError(String),        // Ошибка Стокфиша (вина сервера)
-    InvalidNatsRequest(String), // битый JSON, неподдерживаемая тема: повтор не поможет
-    SerializationError(String),
+    InvalidNatsRequest(String), // Неподдерживаемая тема: повтор не поможет
+    SerializationError(String), // Битый JSON,
+    NatsError(String),
 }
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, error_msg) = match self {
             Self::BadPgn(msg) | Self::BadFen(msg) => (StatusCode::BAD_REQUEST, msg),
-            Self::EngineError(msg) | Self::SerializationError(msg) => {
+            Self::EngineError(msg) | Self::SerializationError(msg) | Self::NatsError(msg) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, msg)
             }
             Self::InvalidNatsRequest(_) => {
@@ -40,7 +41,8 @@ impl fmt::Display for AppError {
             | AppError::BadPgn(msg)
             | AppError::EngineError(msg)
             | AppError::InvalidNatsRequest(msg)
-            | AppError::SerializationError(msg) => {
+            | AppError::SerializationError(msg)
+            | AppError::NatsError(msg) => {
                 write!(f, "{msg}")
             }
         }

@@ -1,0 +1,36 @@
+# Артефакты сборки Rust
+target/
+**/*.rs.bk
+*.pdb
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+bin/*
+
+# Документация и лишние файлы
+*.md
+README*
+LICENSE*
+docker-compose*.yml
+Dockerfile
+.dockerignore
+
+# IDE и ОС
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Логи и временные файлы
+*.log
+tmp/
+temp/
