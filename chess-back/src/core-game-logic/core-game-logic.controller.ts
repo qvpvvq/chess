@@ -1,19 +1,24 @@
-import { Body, Controller, Get, Param, Post, Sse } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, Post, Req, Sse, UseGuards } from '@nestjs/common';
 import { CoreGameLogicService } from './core-game-logic.service';
 import { MoveDto } from './dto/move.dto';
 import { interval, map, merge } from 'rxjs';
 import { ChessEventsService } from './chess-events.service';
+import { AuthGuard } from '@nestjs/passport';
+import { JWT_GUARD_TAG } from 'tags/authStratsTags';
 
 @Controller('chess')
 export class CoreGameLogicController {
+  private logger = new Logger(CoreGameLogicController.name);
+
   constructor(
     private readonly service: CoreGameLogicService,
     private events: ChessEventsService,
   ) {}
 
   @Post('start')
-  startGame() {
-    return this.service.startGame();
+  @UseGuards(AuthGuard(JWT_GUARD_TAG))
+  startGame(@Req() req) {
+    return this.service.startGame(req.user);
   }
 
   @Post(':id/move')

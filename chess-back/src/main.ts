@@ -1,12 +1,33 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
+import { FRONT_END_URL_ENV_TAG, SESSION_SECRET_ENV_TAG } from 'tags/envGlobalTags';
+import session from 'express-session';
 
-const PORT = process.env.PORT ?? 3005;
+const PORT = process.env.PORT ?? 3007;
+const FRONT_ENT = process.env[FRONT_END_URL_ENV_TAG];
+const SESSION_SECRET_CODE = process.env[SESSION_SECRET_ENV_TAG];
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.use(cookieParser())
+  app.use(
+    session({
+      secret: SESSION_SECRET_CODE!,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: 10 * 60 * 1000,
+        secure: false
+      }
+    })
+  );
+
+  // class-validator class-transformer
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -16,7 +37,7 @@ async function bootstrap() {
     }),
   );
 
-  app.enableCors({ origin: 'http://localhost:3000' });
+  app.enableCors({ origin: FRONT_ENT });
 
   await app.listen(PORT, () => {
     console.log(

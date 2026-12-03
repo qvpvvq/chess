@@ -18,6 +18,7 @@ import {
   commentPublishSubjects,
   CommentRequestEvent,
 } from 'interfaces/chess.streams';
+import { UserPayload } from '@app/jwt-strategy-guard/jwt.strategy';
 
 function computeMove(gameData: Game, dto: MoveDto) {
   const chess = new Chess(gameData.fen);
@@ -79,7 +80,7 @@ export class CoreGameLogicService {
     private outbox: OutboxService,
   ) {}
 
-  async startGame() {
+  async startGame(user: UserPayload) {
     const chess = new Chess();
 
     const figures = chess
@@ -94,8 +95,16 @@ export class CoreGameLogicService {
       }));
 
     const gameCommented = this.prisma.$transaction(async (trans) => {
+
+      const chessPlayer = await this.prisma.player.upsert({
+        where: { id: user.userId },
+        create: { id: user.userId },
+        update: {}
+      })
+
       const game = await trans.game.create({
         data: {
+          playerId: chessPlayer.id,
           fen: chess.fen(),
           figures: figures,
           aiColor: toColor('b'),

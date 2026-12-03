@@ -22,6 +22,18 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
+      "@app/jwt-strategy-guard": [
+        "libs/jwt-strategy-guard/src"
+      ],
+      "@app/jwt-strategy-guard/*": [
+        "libs/jwt-strategy-guard/src/*"
+      ],
+      "@app/key-cloak-auth-strategy": [
+        "libs/key-cloak-auth-strategy/src"
+      ],
+      "@app/key-cloak-auth-strategy/*": [
+        "libs/key-cloak-auth-strategy/src/*"
+      ],
       "@app/nats-jetstream": [
         "libs/nats-jetstream/src"
       ],

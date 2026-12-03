@@ -7,6 +7,11 @@ import { AiResponseConsumerModule } from './ai-response-consumer/ai-response-con
 import { OutboxModule } from './outbox/outbox.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CommentResponseConsumerModule } from './comment-response-consumer/comment-response-consumer.module';
+import { AuthModule } from './auth/auth.module';
+import { KeyCloakAuthStrategyModule } from '@app/key-cloak-auth-strategy';
+import { JwtStrategyGuardModule } from '@app/jwt-strategy-guard';
+import { NatsJetstreamModule } from '@app/nats-jetstream';
+
 @Module({
   imports: [
     PrismaModule,
@@ -20,6 +25,10 @@ import { CommentResponseConsumerModule } from './comment-response-consumer/comme
     OutboxModule,
     ScheduleModule.forRoot(),
     CommentResponseConsumerModule,
+    AuthModule,
+    KeyCloakAuthStrategyModule,
+    JwtStrategyGuardModule,
+    NatsJetstreamModule
   ],
   controllers: [],
   providers: [],

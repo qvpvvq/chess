@@ -13,6 +13,24 @@
     "webpack": true
   },
   "projects": {
+    "jwt-strategy-guard": {
+      "type": "library",
+      "root": "libs/jwt-strategy-guard",
+      "entryFile": "index",
+      "sourceRoot": "libs/jwt-strategy-guard/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/jwt-strategy-guard/tsconfig.lib.json"
+      }
+    },
+    "key-cloak-auth-strategy": {
+      "type": "library",
+      "root": "libs/key-cloak-auth-strategy",
+      "entryFile": "index",
+      "sourceRoot": "libs/key-cloak-auth-strategy/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/key-cloak-auth-strategy/tsconfig.lib.json"
+      }
+    },
     "nats-jetstream": {
       "type": "library",
       "root": "libs/nats-jetstream",
