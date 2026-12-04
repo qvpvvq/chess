@@ -26,9 +26,7 @@ async fn main() {
     tracing::info!("state initialized");
     let nats_state = Arc::clone(&state);
     let nats_handle = tokio::spawn(async move {
-        if let Err(e) = run_nats(nats_state).await {
-            eprintln!("NATS воркер упал: {e}");
-        }
+        run_nats(nats_state).await
     });
     let app = Router::new()
         .route("/analyze_game", post(handle_analyze_full_game))
@@ -41,8 +39,9 @@ async fn main() {
     tokio::select! {
         res = nats_handle => {
             match res {
-                Ok(_) => tracing::error!("NATS task terminated unexpectedly"),
-                Err(e) => tracing::error!("NATS task panicked: {e}"),
+                Ok(Ok(())) => tracing::error!("NATS task terminated unexpectedly"),
+                Ok(Err(e)) => tracing::error!("NATS task failed: {e}"),
+                Err(join) => tracing::error!("NATS task panicked/was canceled: {join}"),
             }
             return
         }
