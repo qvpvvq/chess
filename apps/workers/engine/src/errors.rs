@@ -5,8 +5,8 @@ use axum::{
 };
 use serde_json::json;
 use std::fmt;
-
-#[derive(Debug)]
+use thiserror::Error;
+#[derive(Debug, Error)]
 pub enum AppError {
     BadPgn(String),             // Невалидный PGN (Вина клиента)
     BadFen(String),             // Невалидный FEN (вина клиента)

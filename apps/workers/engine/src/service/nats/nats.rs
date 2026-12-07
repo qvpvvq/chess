@@ -8,29 +8,43 @@ use async_nats::jetstream::consumer::PullConsumer;
 use async_nats::jetstream::{AckKind, Context};
 use bytes::Bytes;
 use futures_util::StreamExt;
-use std::env;
 use std::sync::Arc;
 use std::time::Duration;
 use tracing::{error, info, warn};
 
-pub async fn run_nats(state: AppState) -> Result<(), AppError> {
+pub async fn run_nats(state: AppState, nats_url: String) -> Result<(), AppError> {
     let options = ConnectOptions::new()
         .retry_on_initial_connect()
         .max_reconnects(None);
     let client = options
-        .connect(env::var("NATS_URL").expect("Incorrect NATS_URL (.env)")) // УБРАТь. ПЕРЕНЕСТИ В Main и передать сюда!!!
+        .connect(nats_url) // УБРАТь. ПЕРЕНЕСТИ В Main и передать сюда!!!
         .await
         .map_err(|e| AppError::NatsError(format!("failed to connect nats: {e}")))?;
     let jetstream: Context = jetstream::new(client);
+    const MAX_DELAY: u64 = 30;
+    let mut attempt: u16 = 0;
+    let mut con_delay: u64 = 1;
+
     loop {
-        match consume(&jetstream, &state).await {
-            Ok(()) => info!("Поток натса накрылся"),
+        let started = tokio::time::Instant::now();
+        let reason: String = match consume(&jetstream, &state).await {
+            Ok(()) => "Поток натса накрылся".to_string(),
             Err(AppError::EngineError(e)) => {
                 error!("Stockfish is dead. {e}");
                 return Err(AppError::EngineError(e));
             }
-            Err(_) => {}
+            Err(e) => e.to_string(),
+        };
+        if started.elapsed() > Duration::from_secs(30) {
+            attempt = 0;
+            con_delay = 1;
         }
+        attempt = attempt.saturating_add(1);
+        tracing::warn!(
+            "Failed to connect to consumer: {reason}, attempt {attempt}. retry in {con_delay}s"
+        );
+        tokio::time::sleep(Duration::from_secs(con_delay)).await;
+        con_delay = (con_delay * 2).min(MAX_DELAY);
     }
 }
 enum Outcome {
@@ -109,7 +123,7 @@ async fn consume(jetstream: &Context, state: &AppState) -> Result<(), AppError> 
         let msg = match item {
             Ok(msg) => msg,
             Err(e) => {
-                info!("Ошибка получения из JetStream: {e}");
+                warn!("failed to get message: {e}");
                 continue;
             }
         };
@@ -125,7 +139,7 @@ async fn consume(jetstream: &Context, state: &AppState) -> Result<(), AppError> 
                     return Err(AppError::EngineError(e));
                 }
                 Err(e) => {
-                    eprintln!("Невалидное входящее сообщение {e}");
+                    warn!("Invalid incoming message: {e}");
                     ack(&msg, AckKind::Term).await;
                     continue;
                 }
@@ -153,6 +167,6 @@ async fn consume(jetstream: &Context, state: &AppState) -> Result<(), AppError> 
 }
 async fn ack(msg: &jetstream::Message, kind: AckKind) {
     if let Err(e) = msg.ack_with(kind).await {
-        eprintln!("Не удалось подтвердить сообщение ({kind:?}): {e}");
+        warn!("Не удалось подтвердить сообщение ({kind:?}): {e}");
     }
 }
