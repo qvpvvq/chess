@@ -1,12 +1,13 @@
+use super::events::NatsBotResponseExt;
 use crate::core::models::AppState;
 use crate::errors::AppError;
-use crate::service::nats::events::{NatsBotRequestEvent, NatsBotResponseEvent};
 use crate::service::nats::nats_handlers::nats_bot_move;
 use async_nats::ConnectOptions;
 use async_nats::jetstream;
 use async_nats::jetstream::consumer::PullConsumer;
 use async_nats::jetstream::{AckKind, Context};
 use bytes::Bytes;
+use contracts::{NatsBotRequestEvent, NatsBotResponseEvent};
 use futures_util::StreamExt;
 use std::sync::Arc;
 use std::time::Duration;
@@ -64,7 +65,7 @@ async fn process_message(subject: &str, msg: &[u8], state: AppState) -> Result<O
         subj if subj.starts_with("chess.engine.request") => {
             let request = serde_json::from_slice::<NatsBotRequestEvent>(msg)
                 .map_err(|e| AppError::InvalidNatsRequest(format!("Невалидный запрос {e}")))?;
-            let subject_response = format!("chess.engine.response.{}", request.game_id);
+            let subject_response = format!("chess.engine.response.{}", request.game_id.as_str());
             let result: NatsBotResponseEvent = nats_bot_move(state, request).await?;
 
             Outcome::Reply {

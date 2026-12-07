@@ -18,7 +18,7 @@ use tracing_subscriber::EnvFilter;
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("warn,analys_backend=info"));
+        .unwrap_or_else(|_| EnvFilter::new("warn,chess_analyzer=info"));
     tracing_subscriber::fmt().with_env_filter(filter).init();
     let config = Config::from_env();
     let stockfish_path_str = config
