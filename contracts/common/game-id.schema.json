@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chess.local/contracts/common/game-id.schema.json",
+  "title": "GameId",
+  "description": "Идентификатор партии",
+  "type": "string",
+  "minLength": 1
+}
