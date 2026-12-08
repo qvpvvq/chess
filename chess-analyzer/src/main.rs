@@ -15,7 +15,7 @@ use tokio::sync::Mutex;
 use crate::service::nats::run_nats;
 
 #[tokio::main]
-async fn main() -> Result<(), async_nats::Error> {
+async fn main() {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt::init();
     let engine_base_name = env::var("STOCKFISH_NAME").expect("Ошибка связанная с env");
@@ -25,10 +25,8 @@ async fn main() -> Result<(), async_nats::Error> {
     let state: Arc<Mutex<Analyzer>> = Arc::new(Mutex::new(analyzer));
     tracing::info!("state initialized");
     let nats_state = Arc::clone(&state);
-    tokio::spawn(async move {
-        if let Err(e) = run_nats(nats_state).await {
-            eprintln!("NATS воркер упал: {e}");
-        }
+    let nats_handle = tokio::spawn(async move {
+        run_nats(nats_state).await
     });
     let app = Router::new()
         .route("/analyze_game", post(handle_analyze_full_game))
@@ -37,6 +35,19 @@ async fn main() -> Result<(), async_nats::Error> {
         .with_state(Arc::clone(&state));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     tracing::info!("HTTP server running on 0.0.0.0:3000");
-    axum::serve(listener, app).await.unwrap();
-    Ok(())
+    let http_server = axum::serve(listener, app);
+    tokio::select! {
+        res = nats_handle => {
+            match res {
+                Ok(Ok(())) => tracing::error!("NATS task terminated unexpectedly"),
+                Ok(Err(e)) => tracing::error!("NATS task failed: {e}"),
+                Err(join) => tracing::error!("NATS task panicked/was canceled: {join}"),
+            }
+            return
+        }
+        res = http_server => {
+            tracing::error!("HTTP server terminated {res:?}");
+            return
+        }
+    }
 }
