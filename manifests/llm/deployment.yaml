@@ -1,0 +1,25 @@
+apiVerison: apps/v1
+kind: Deployment
+metadata:
+  app: llm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llm
+  template:
+    metadata:
+      labels:
+        app: llm
+    spec:
+      containers:
+        - name: llm
+          image: # to - do запушить образ ллмки в registry
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: llm-secret
+          env:
+            - { name: NATS_URL, value: "nats://localhost:4222" }
+          resources: { cpu: 200m, memory: 200Mi }
+          limits: { memory: 2Gi }

@@ -17,7 +17,6 @@ export class AuthController {
   @UseGuards(AuthGuard(KEYCLOAK_STRATEGY_TAG))
   login() {}
 
-
   // keycloak callback func - возвращает нам accessToken
   @Get('callback')
   @UseGuards(AuthGuard(KEYCLOAK_STRATEGY_TAG))

@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt"
-import { JWT_ISSUER_ENV_TAG } from "tags/envGlobalTags";
+import { KEYCLOAK_REALM_URL_ENV_TAG } from "tags/envGlobalTags";
 import { passportJwtSecret } from 'jwks-rsa'
 import { JWT_GUARD_TAG } from "tags/authStratsTags";
 import { Request } from 'express';
@@ -17,7 +17,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_GUARD_TAG) {
   private logger = new Logger(JwtStrategy.name);
 
   constructor(config: ConfigService) {
-    const jwtTokenIssuer = config.getOrThrow<string>(JWT_ISSUER_ENV_TAG)
+    const jwtTokenIssuer = config.getOrThrow<string>(KEYCLOAK_REALM_URL_ENV_TAG)
 
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
