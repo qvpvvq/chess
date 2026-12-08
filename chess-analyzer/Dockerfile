@@ -22,11 +22,11 @@ RUN touch src/main.rs && cargo build --release
 # ── Этап 2: минимальный runtime-образ ─────────────────────────────────────
 FROM debian:bookworm-slim
 
-# Устанавливаем runtime-зависимости и wget для загрузки Stockfish
+# Runtime-зависимости + Stockfish из репозитория Debian (без скачивания с GitHub)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     libssl3 \
-    wget \
+    stockfish \
     && rm -rf /var/lib/apt/lists/*
 
 # Создаём непривилегированного пользователя
@@ -34,15 +34,8 @@ RUN useradd -r -s /bin/false appuser
 
 WORKDIR /app
 
-# Загружаем Linux-бинарник Stockfish в ./bin/stockfish
-# Используем universal binary из Stockfish 19 — он сам определяет набор инструкций CPU
-# Если Stockfish 19 ещё недоступен, можно заменить URL на sf_17 с суффиксом avx2
-RUN mkdir -p bin \
-    && wget -q https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz \
-    && tar -xzf stockfish-linux-x86-64-universal.tar.gz \
-    && mv stockfish/stockfish-linux-x86-64-universal bin/stockfish \
-    && chmod +x bin/stockfish \
-    && rm -rf stockfish stockfish-linux-x86-64-universal.tar.gz
+# Приложение ждёт ./bin/stockfish, ставим симлинк на пакетный бинарник
+RUN mkdir -p bin && ln -s /usr/games/stockfish bin/stockfish
 
 # Копируем скомпилированный Rust-бинарник
 COPY --from=builder /app/target/release/analys-backend /usr/local/bin/analys-backend
