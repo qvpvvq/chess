@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: # to - do запушить образ бека в registry
+          image: 1byte1/dev-docker-repo:backend-1.0
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 3008, name: back-port }
@@ -40,7 +40,7 @@ spec:
 
             # --- остальные env переменные ---
             - {name: APP_URL, value: "http://localhost:3008"}
-            - {name: NATS_URL, value: "nats://localhost:4222"}
+            - {name: NATS_URL, value: "nats://nats-service:4222"}
             - {name: FRONT_END_URL, value: http://localhost:3000}
 
           readinessProbe:

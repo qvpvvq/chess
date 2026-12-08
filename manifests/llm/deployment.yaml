@@ -14,12 +14,12 @@ spec:
     spec:
       containers:
         - name: llm
-          image: # to - do запушить образ ллмки в registry
+          image: 1byte1/dev-docker-repo:llm-1.0
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
                 name: llm-secret
           env:
-            - { name: NATS_URL, value: "nats://localhost:4222" }
+            - { name: NATS_URL, value: "nats://nats-service:4222" }
           resources: { cpu: 200m, memory: 200Mi }
           limits: { memory: 2Gi }

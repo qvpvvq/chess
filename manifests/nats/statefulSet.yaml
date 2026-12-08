@@ -3,7 +3,7 @@ kind: StatefulSet
 metadata:
   name: nats
 spec:
-  serviceName: nats
+  serviceName: nats-service
   replicas: 1
   selector:
     matchLabels:
