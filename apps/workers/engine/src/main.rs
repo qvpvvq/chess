@@ -17,10 +17,13 @@ use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
+    // Configs / settings
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("warn,chess_analyzer=info"));
     tracing_subscriber::fmt().with_env_filter(filter).init();
     let config = Config::from_env();
+
+    // State (Stockfish) init
     let stockfish_path_str = config
         .stockfish_path
         .to_str()
@@ -30,13 +33,12 @@ async fn main() -> Result<(), anyhow::Error> {
         .with_context(|| format!("Failed to run Stockfish with path: {stockfish_path_str}"))?;
     let state: Arc<Mutex<Analyzer>> = Arc::new(Mutex::new(analyzer));
     tracing::info!("state initialized");
+    // NATS worker init
     let nats_state = Arc::clone(&state);
     let nats_handle = tokio::spawn(async move { run_nats(nats_state, config.nats_url).await });
-    let app = Router::new()
-        .route("/analyze_game", post(handle_analyze_full_game))
-        .route("/fen", post(handle_bot_move))
-        .route("/health", get(|| async { "OK" }))
-        .with_state(Arc::clone(&state));
+
+    //HTTP init
+    let app = Router::new().route("/health", get(|| async { "OK" }));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
         .context("Failed to bind port 3000")?;
