@@ -1,7 +1,7 @@
-apiVerison: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
-  app: llm
+  name: llm
 spec:
   replicas: 1
   selector:
@@ -21,5 +21,9 @@ spec:
                 name: llm-secret
           env:
             - { name: NATS_URL, value: "nats://nats-service:4222" }
-          resources: { cpu: 200m, memory: 200Mi }
-          limits: { memory: 2Gi }
+          resources:
+            requests:
+              cpu: 200m
+              memory: 200Mi
+            limits:
+              memory: 2Gi

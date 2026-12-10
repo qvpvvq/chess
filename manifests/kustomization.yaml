@@ -4,8 +4,10 @@ namespace: chess
 resources:
   - namespace.yaml
   - postgres-backend
+  - postgres-keycloak
   - nats
   - llm
   - keycloak
   - backend
   - analyzer
+  - serviceaccount.yaml

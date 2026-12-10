@@ -20,5 +20,5 @@ spec:
             - { name: STOCKFISH_NAME, value: "stockfish" }
             - { name: NATS_URL, value: "nats://nats-service:4222" }
           resources:
-            request: { cpu: 100m, memory: 192Mi }
+            requests: { cpu: 100m, memory: 192Mi }
             limits: { memory: 512Mi }

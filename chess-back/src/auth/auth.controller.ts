@@ -25,7 +25,7 @@ export class AuthController {
     const { accessToken, refreshToken } = req.user;
 
     res.cookie('access_token', accessToken, { httpOnly: true, sameSite: 'lax', maxAge: ACCESS_MAX_AGE_MS});
-    res.cookie('refresh_token', refreshToken, { httpOnly: true, sameSite: 'lax', maxAge: REFRESH_MAX_AGE_MS, path: '/auth/refresh' });
+    res.cookie('refresh_token', refreshToken, { httpOnly: true, sameSite: 'lax', maxAge: REFRESH_MAX_AGE_MS, path: '/api/auth/refresh' });
     res.redirect(this.config.getOrThrow(FRONT_END_URL_ENV_TAG));
   }
 }

@@ -10,7 +10,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrate
-          image: # to - do поставить сюда образ бека (совпадает с Deployment)
+          image: 1byte1/dev-docker-repo:backend-1.0
           imagePullPolicy: IfNotPresent
           command: ["npx", "prisma", "migrate", "deploy"]
           env:

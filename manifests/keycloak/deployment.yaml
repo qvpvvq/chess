@@ -25,10 +25,11 @@ spec:
           env:
             - { name: KC_DB,             value: postgres }
             - { name: KC_DB_URL,         value: "jdbc:postgresql://postgres-keycloak-service:5432/keycloak_db" }
-            - { name: KC_HOSTNAME,       value: "http://keycloak.localhost" }
+            - { name: KC_HOSTNAME,       value: "http://localhost:8081" }
             - { name: KC_HTTP_ENABLED,   value: "true" }
             - { name: KC_PROXY_HEADERS,  value: xforwarded }
             - { name: KC_HEALTH_ENABLED, value: "true" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
           startupProbe:
             httpGet: { path: /health/started, port: 9000 }
             periodSeconds: 5
