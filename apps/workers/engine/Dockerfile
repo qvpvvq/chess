@@ -1,23 +1,23 @@
-# ── Этап 1: сборка Rust-бинарника ──────────────────────────────────────────
-FROM rust:1.97-slim-bookworm AS builder
-
+# ── Этап 1: сборка проекта ─────────────────────────────────────
+FROM rust:1.97-slim-bookworm AS chef
 WORKDIR /app
-
-# Зависимости для сборки: pkg-config и libssl-dev нужны для async-nats
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config libssl-dev \
     && rm -rf /var/lib/apt/lists/*
+RUN cargo install cargo-chef --locked
 
-# Сначала копируем манифесты для кэширования слоя зависимостей
-COPY Cargo.toml Cargo.lock ./
+FROM chef AS planner
+WORKDIR /app
+# Копируем всё — контекст теперь корень монорепо
+COPY . .
+RUN cargo chef prepare --recipe-path recipe.json
 
-# Создаём заглушку main.rs, собираем только зависимости
-RUN mkdir src && echo "fn main() {}" > src/main.rs
-RUN cargo build --release && rm -rf src
-
-# Копируем реальный код и собираем финальный бинарник
-COPY src ./src
-RUN touch src/main.rs && cargo build --release
+FROM chef AS builder
+WORKDIR /app
+COPY --from=planner /app/recipe.json recipe.json
+RUN cargo chef cook --release --recipe-path recipe.json --bin chess-analyzer
+COPY . .
+RUN cargo build --release --bin chess-analyzer
 
 # ── Этап 2: минимальный runtime-образ ─────────────────────────────────────
 FROM debian:bookworm-slim
@@ -40,12 +40,12 @@ WORKDIR /app
 RUN mkdir -p bin \
     && wget -q https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz \
     && tar -xzf stockfish-linux-x86-64-universal.tar.gz \
-    && mv stockfish/stockfish-linux-x86-64-universal bin/stockfish \
-    && chmod +x bin/stockfish \
+    && mv stockfish/stockfish-linux-x86-64-universal /usr/local/bin/stockfish \
+    && chmod +x /usr/local/bin/stockfish \
     && rm -rf stockfish stockfish-linux-x86-64-universal.tar.gz
 
 # Копируем скомпилированный Rust-бинарник
-COPY --from=builder /app/target/release/analys-backend /usr/local/bin/analys-backend
+COPY --from=builder /app/target/release/chess-analyzer /usr/local/bin/chess-analyzer
 
 # Права на директорию для непривилегированного пользователя
 RUN chown -R appuser:appuser /app
@@ -54,4 +54,4 @@ USER appuser
 
 EXPOSE 3000
 
-CMD ["analys-backend"]
+CMD ["chess-analyzer"]

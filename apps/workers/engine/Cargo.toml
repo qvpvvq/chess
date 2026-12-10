@@ -1,0 +1,22 @@
+[package]
+name = "chess-analyzer"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pgn-reader = "0.29.1"
+shakmaty = "0.30.2"
+stockfish = "0.2.11"
+axum = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+dotenvy = { workspace = true }
+async-nats = { workspace = true }
+futures-util = { workspace = true }
+bytes = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+contracts = { workspace = true }

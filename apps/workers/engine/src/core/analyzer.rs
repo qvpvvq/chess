@@ -10,12 +10,14 @@ pub struct Analyzer {
 
 impl Analyzer {
     pub fn new(path_to_engine: &str) -> Result<Self, AppError> {
-        let mut engine = Stockfish::new(path_to_engine).map_err(|_| {
-            AppError::EngineError("Не удалось создать экземпляр движка".to_string())
-        })?;
+        let mut engine = Stockfish::new(path_to_engine)
+            .map_err(|e| AppError::EngineError(format!("failed to create engine instance: {e}")))?;
         engine.set_depth(15);
-        engine.set_threads(1).map_err(|_| {
-            AppError::EngineError("Не удалось создать экземпляр движка".to_string())
+        engine
+            .set_hash(64)
+            .map_err(|e| AppError::EngineError(format!("failed to set hash limit {e}")))?;
+        engine.set_threads(1).map_err(|e| {
+            AppError::EngineError(format!("failed to set stockfish's thread limit {e}"))
         })?;
         Ok(Self { engine })
     }

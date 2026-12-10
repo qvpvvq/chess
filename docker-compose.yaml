@@ -8,25 +8,25 @@ services:
       POSTGRES_PASSWORD: app_password
       POSTGRES_DB: app_db
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d app_db"]
+      test: ['CMD-SHELL', 'pg_isready -U app -d app_db']
       interval: 5s
       timeout: 5s
       retries: 10
 
   keycloak:
-        image: quay.io/keycloak/keycloak:26.8
-        command: start-dev
-        environment:
-          KC_BOOTSTRAP_ADMIN_USERNAME: admin
-          KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-        ports:
-          - "8080:8080"
-        volumes:
-          - keycloak_data:/opt/keycloak/data
+    image: quay.io/keycloak/keycloak:26.8
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
 
   nats:
     image: nats:2.10-alpine
@@ -47,18 +47,29 @@ services:
 
   analyzer:
     build:
-      context: chess-analyzer
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/workers/engine/Dockerfile
     container_name: app_analyzer
     restart: unless-stopped
     environment:
       NATS_URL: nats://nats:4222
-      STOCKFISH_NAME: stockfish
+      STOCKFISH_PATH: /usr/local/bin/stockfish
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 512M
     depends_on:
       nats:
         condition: service_healthy
 
 volumes:
-    pgdata:
-    natsdata:
-    keycloak_data:
+  pgdata:
+  natsdata:
+  keycloak_data:

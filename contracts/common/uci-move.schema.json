@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chess.local/contracts/common/uci-move.schema.json",
+  "title": "UciMove",
+  "description": "Ход в формате UCI: клетка откуда, клетка куда, опционально фигура превращения (e2e4, e7e8q)",
+  "type": "string",
+  "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$"
+}
