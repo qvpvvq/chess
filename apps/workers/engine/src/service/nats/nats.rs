@@ -1,12 +1,12 @@
 use super::events::NatsBotResponseExt;
 use crate::core::models::AppState;
-use crate::errors::AppError;
 use crate::service::nats::nats_handlers::nats_bot_move;
 use async_nats::ConnectOptions;
 use async_nats::jetstream;
 use async_nats::jetstream::consumer::PullConsumer;
 use async_nats::jetstream::{AckKind, Context};
 use bytes::Bytes;
+use contracts::errors::AppError;
 use contracts::{NatsBotRequestEvent, NatsBotResponseEvent};
 use futures_util::StreamExt;
 use std::sync::Arc;

@@ -1,7 +1,5 @@
-use crate::{
-    core::{bot::bot_move, models::AppState},
-    errors::AppError,
-};
+use crate::core::{bot::bot_move, models::AppState};
+use contracts::errors::AppError;
 use contracts::{NatsBotRequestEvent, NatsBotResponseEvent, UciMove};
 
 pub async fn nats_bot_move(

@@ -1,6 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["apps/workers/engine", "crates/contracts", "apps/analyzer/backend", "apps/analyzer/frontend"]
+members = [
+  "apps/workers/engine",
+  "crates/contracts",
+  "apps/analyzer/backend",
+  "apps/analyzer/frontend",
+]
 
 [workspace.dependencies]
 contracts = { package = "chess-contracts", path = "crates/contracts" }

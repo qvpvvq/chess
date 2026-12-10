@@ -2,6 +2,9 @@ use axum::{
     Router,
     routing::{get, post},
 };
+mod service;
+mod errors;
+
 #[tokio::main]
 async fn main() {
     dotenvy::dotenv().ok();
