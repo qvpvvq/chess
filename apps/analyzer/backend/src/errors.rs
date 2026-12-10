@@ -26,3 +26,8 @@ impl IntoResponse for ApiError {
         (status, body).into_response()
     }
 }
+impl From<AppError> for ApiError {
+    fn from(e: AppError) -> Self {
+        ApiError(e)
+    }
+}
