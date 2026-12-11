@@ -15,7 +15,6 @@ spec:
         app: nats-pod
     spec:
       affinity:
-        # параметр отвечает за то чтобы расположение подов было подальше друг от друга
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - podAffinityTerm:
