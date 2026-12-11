@@ -1,7 +1,7 @@
-use crate::core::models::ParsedMove;
+use crate::models::ParsedMove;
 use contracts::errors::AppError;
 use pgn_reader::{Reader, SanPlus, Visitor};
-use shakmaty::{Chess, Position, fen::Fen, uci::UciMove};
+use shakmaty::{fen::Fen, uci::UciMove, Chess, Position};
 use std::ops::ControlFlow;
 #[derive(Default, Debug)]
 pub struct GameMetadata {

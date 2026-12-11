@@ -1,4 +1,5 @@
 use crate::core::Analyzer;
+use chess_core::ParsedMove;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -11,18 +12,6 @@ pub struct MoveAnalysis {
     pub chessmove: ParsedMove,
     pub best_move: String,
     pub eval: Eval,
-}
-
-#[derive(Serialize, Debug)]
-pub struct ParsedMove {
-    pub move_uci: String,
-    pub move_san: String,
-}
-
-impl ParsedMove {
-    pub fn new(move_uci: String, move_san: String) -> Self {
-        Self { move_uci, move_san }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

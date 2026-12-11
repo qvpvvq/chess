@@ -29,7 +29,7 @@ async fn main() -> Result<(), anyhow::Error> {
     println!("{:?}", client);
     let app = Router::new()
         .route("/health", get(|| async { "OK" }))
-        .route("/api/analyzegame", get(|| async {"analyzed game"}));
+        .route("/api/analyzegame", get(handleanalyze);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3010").await.unwrap();
     tracing::info!("HTTP server running on 0.0.0.0:3010");
     axum::serve(listener, app).await.unwrap();

@@ -1,13 +1,15 @@
 [workspace]
 resolver = "2"
 members = [
-  "apps/workers/engine",
-  "crates/contracts",
-  "apps/analyzer/backend",
-  "apps/analyzer/frontend",
+    "apps/workers/engine",
+    "crates/contracts",
+    "apps/analyzer/backend",
+    "apps/analyzer/frontend",
+    "crates/chess-core",
 ]
 
 [workspace.dependencies]
+chess-core = { path = "crates/chess-core" }
 contracts = { package = "chess-contracts", path = "crates/contracts" }
 axum = "0.8.9"
 serde = { version = "1.0.229" }

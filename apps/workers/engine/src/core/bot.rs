@@ -1,5 +1,5 @@
-use crate::core::extractor::parse_fen;
 use crate::core::models::{AppState, Eval, Move};
+use chess_core::parser::parse_fen;
 use contracts::errors::AppError;
 
 /// Вычисляет лучший ход для бота и возвращает оценку позиции на основе строки FEN.

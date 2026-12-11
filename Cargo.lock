@@ -280,12 +280,11 @@ dependencies = [
  "axum",
  "bytes",
  "chess-contracts",
+ "chess-core",
  "dotenvy",
  "futures-util",
- "pgn-reader",
  "serde",
  "serde_json",
- "shakmaty",
  "stockfish",
  "thiserror",
  "tokio",
@@ -303,6 +302,17 @@ dependencies = [
  "serde_json",
  "thiserror",
  "typify",
+]
+
+[[package]]
+name = "chess-core"
+version = "0.1.0"
+dependencies = [
+ "chess-contracts",
+ "pgn-reader",
+ "serde",
+ "serde_json",
+ "shakmaty",
 ]
 
 [[package]]

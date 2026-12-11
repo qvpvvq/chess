@@ -1,7 +1,7 @@
-use stockfish::{EvalType, Stockfish};
-
-use crate::core::models::{Eval, Move, MoveAnalysis, ParsedMove};
+use crate::core::models::{Eval, Move, MoveAnalysis};
+use chess_core::ParsedMove;
 use contracts::errors::AppError;
+use stockfish::{EvalType, Stockfish};
 pub struct Analyzer {
     engine: Stockfish,
 }
