@@ -86,7 +86,12 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "src/**/*.ts",
+      "libs/**/*.ts",
+      "!**/*.spec.ts",
+      "!**/main.ts",
+      "!**/*.module.ts",
+      "!**/dist/**"
     ],
     "coverageDirectory": "./coverage",
     "testEnvironment": "node",
@@ -97,7 +102,11 @@
     "moduleNameMapper": {
       "^@app/jwt-strategy-guard(|/.*)$": "<rootDir>/libs/jwt-strategy-guard/src/$1",
       "^@app/key-cloak-auth-strategy(|/.*)$": "<rootDir>/libs/key-cloak-auth-strategy/src/$1",
-      "^@app/nats-jetstream(|/.*)$": "<rootDir>/libs/nats-jetstream/src/$1"
+      "^@app/nats-jetstream(|/.*)$": "<rootDir>/libs/nats-jetstream/src/$1",
+      "^src/(.*)$": "<rootDir>/src/$1",
+      "^tags/(.*)$": "<rootDir>/tags/$1",
+      "^generated/(.*)$": "<rootDir>/generated/$1",
+      "^interfaces/(.*)$": "<rootDir>/interfaces/$1"
     }
   }
 }

@@ -73,6 +73,8 @@ function computeMove(gameData: Game, dto: MoveDto) {
   return { figures, status, captured, chess, move };
 }
 
+
+
 @Injectable()
 export class CoreGameLogicService {
   constructor(
