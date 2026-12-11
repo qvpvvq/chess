@@ -3,25 +3,42 @@ kind: StatefulSet
 metadata:
   name: nats
 spec:
-  serviceName: nats-service
-  replicas: 1
+  serviceName: nats-service-headless
+  replicas: 3
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
-      app: nats
+      app: nats-pod
   template:
     metadata:
       labels:
-        app: nats
+        app: nats-pod
     spec:
+      affinity:
+        # параметр отвечает за то чтобы расположение подов было подальше друг от друга
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: nats-pod
+              weight: 100
       containers:
         - name: nats
           image: nats:2.10-alpine
-          args: ["-c", "/etc/nats/nats.conf"]
+          args: ["-c", "/etc/nats-config/nats-configuration"]
           ports:
             - { containerPort: 4222, name: client }
             - { containerPort: 8222, name: monitor }
+            - { containerPort: 6222, name: cluster }
+          env:
+            - name: SERVER_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
           volumeMounts: # подключение тома к контейнеру
-            - { name: config, mountPath: /etc/nats }
+            - { name: config, mountPath: /etc/nats-config }
             - { name: data, mountPath: /data }
           readinessProbe:
             httpGet: { path: /healthz, port: 8222 }

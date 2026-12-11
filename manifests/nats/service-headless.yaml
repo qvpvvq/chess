@@ -1,0 +1,14 @@
+# нужен подам чтобы находить друг друга в кластере смотреть configMap - routes
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats-service-headless
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: nats-pod
+  ports:
+    - { name: client, port: 4222, targetPort: client }
+    - { name: monitor, port: 8222, targetPort: monitor }
+    - { name: cluster, port: 6222, targetPort: cluster }

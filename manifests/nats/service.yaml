@@ -1,11 +1,10 @@
+# клиенский Service по нему уже будут гулять обычные сообщения
 apiVersion: v1
 kind: Service
 metadata:
   name: nats-service
 spec:
-  clusterIP: None
   selector:
-    app: nats
+    app: nats-pod
   ports:
     - { name: client, port: 4222, targetPort: client }
-    - { name: monitor, port: 8222, targetPort: monitor }
