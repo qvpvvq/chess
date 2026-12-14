@@ -5,12 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-
 import { Chess, Move } from 'chess.js';
 import { randomUUID } from 'crypto';
 import { MoveDto } from './dto/move.dto';
 import { Game, GameStatus, moveRole } from 'generated/prisma';
-import { Figure, NAMES, ROOK_CASTLE, toColor } from 'interfaces/chess.types';
+import { Figure, NAMES, ResolvedMove, ROOK_CASTLE, toColor } from 'interfaces/chess.types';
 import { OutboxService } from 'src/outbox/outbox.service';
 import {
   chessPublishSubjects,
@@ -73,8 +72,6 @@ function computeMove(gameData: Game, dto: MoveDto) {
   return { figures, status, captured, chess, move };
 }
 
-
-
 @Injectable()
 export class CoreGameLogicService {
   constructor(
@@ -131,7 +128,7 @@ export class CoreGameLogicService {
     return gameCommented;
   }
 
-  async makeAMove(gameId: string, dto: MoveDto) {
+  async makeAMove(gameId: string, dto: MoveDto): Promise<ResolvedMove> {
     const gameData = await this.prisma.game.findUnique({
       where: { id: gameId },
     });
@@ -209,6 +206,7 @@ export class CoreGameLogicService {
         version: updatedGame.version,
         fen: updatedGame.fen,
         color: createdMove.color.toLocaleLowerCase(),
+        history: ["e2e4"]
       } as ChessRequestEvent);
 
       return updatedGame;

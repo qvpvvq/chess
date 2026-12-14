@@ -1,4 +1,4 @@
-import { Color as ColorEnum } from 'generated/prisma';
+import { Color as ColorEnum, Game } from 'generated/prisma';
 import { CoreGameLogicService } from 'src/core-game-logic/core-game-logic.service';
 
 export type Color = 'white' | 'black';
@@ -30,5 +30,10 @@ export const ROOK_CASTLE = {
   b: { king: ['h8', 'f8'], queen: ['a8', 'd8'] },
 };
 
-
 export type GameCommented = Awaited<ReturnType<CoreGameLogicService['startGame']>>;
+
+export type ResolvedMove = {
+  san: string,
+  captured: Figure | null,
+  game: Game
+}

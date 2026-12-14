@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: 1byte1/dev-docker-repo:back-1.3
+          image: 1byte1/dev-docker-repo:back-1.5
           imagePullPolicy: IfNotPresent
           ports:
             - { containerPort: 3008, name: back-port }
