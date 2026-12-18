@@ -1,2 +1,2 @@
-pub mod nats;
 pub mod http;
+pub mod nats;

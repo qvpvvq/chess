@@ -19,3 +19,4 @@ anyhow = { workspace = true }
 thiserror = { workspace = true }
 contracts = { workspace = true }
 uuid = { version = "1.29.3", features = ["v4"] }
+async-stream = "0.3.6"
