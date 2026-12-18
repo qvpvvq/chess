@@ -6,7 +6,7 @@ use async_nats::jetstream;
 use async_nats::jetstream::consumer::PullConsumer;
 use async_nats::jetstream::{AckKind, Context};
 use bytes::Bytes;
-use contracts::errors::AppError;
+use chess_core::AppError;
 use contracts::{NatsBotRequestEvent, NatsBotResponseEvent};
 use futures_util::StreamExt;
 use std::sync::Arc;

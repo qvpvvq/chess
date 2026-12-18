@@ -7,9 +7,9 @@ use axum::{
 };
 use std::{env, path::Path};
 
-use async_nats::ConnectOptions;
-use contracts::errors::AppError;
 use service::http::handlers::handle_analyze;
+
+use crate::service::nats::get_nats_client;
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
@@ -19,18 +19,11 @@ async fn main() -> Result<(), anyhow::Error> {
     let env_path = Path::new(env!("CARGO_MANIFEST_DIR")).join(".env");
     dotenvy::from_path(env_path).context("File .env is not found in crate folder")?;
     let nats_url = env::var("NATS_URL").context("Env variable `NATS_URL` not set")?;
-    let options = ConnectOptions::new()
-        .retry_on_initial_connect()
-        .max_reconnects(Some(3));
-    let client = options.connect(nats_url.clone()).await.map_err(|e| {
-        AppError::NatsError(format!(
-            "Failed to connect to NATS with url {nats_url}. Error: {e}"
-        ))
-    })?;
-    tracing::info!("{}", client.connection_state());
+    let state = get_nats_client(nats_url).await?;
     let app = Router::new()
         .route("/health", get(|| async { "OK" }))
-        .route("/api/analyzegame", post(handle_analyze));
+        .route("/api/analyzegame", post(handle_analyze))
+        .with_state(state);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3010").await.unwrap();
     tracing::info!("HTTP server running on 0.0.0.0:3010");
     axum::serve(listener, app).await.unwrap();

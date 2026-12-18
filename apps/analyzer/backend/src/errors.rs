@@ -3,7 +3,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use contracts::errors::AppError;
+use chess_core::AppError;
 use serde_json::json;
 use std::fmt;
 #[derive(Debug)]
@@ -39,5 +39,11 @@ impl fmt::Display for ApiError {
 impl std::error::Error for ApiError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         Some(&self.0)
+    }
+}
+
+impl From<async_nats::Error> for ApiError {
+    fn from(err: async_nats::Error) -> Self {
+        ApiError(AppError::NatsError(err.to_string()))
     }
 }

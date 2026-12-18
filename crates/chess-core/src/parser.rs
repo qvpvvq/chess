@@ -1,9 +1,10 @@
-use crate::models::ParsedMove;
-use contracts::errors::AppError;
+use crate::AppError;
+use contracts::ParsedMove;
 use pgn_reader::{Reader, SanPlus, Visitor};
-use shakmaty::{fen::Fen, uci::UciMove, Chess, Position};
+use serde::{Deserialize, Serialize};
+use shakmaty::{Chess, Position, fen::Fen, uci::UciMove};
 use std::ops::ControlFlow;
-#[derive(Default, Debug)]
+#[derive(Default, Debug, Deserialize, Serialize)]
 pub struct GameMetadata {
     pub white: Option<String>,
     pub black: Option<String>,
@@ -15,11 +16,15 @@ pub struct MovesStorage {
     moves: Vec<ParsedMove>,
     pos: Chess,
 }
-
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ParsedGame {
+    pub meta: GameMetadata,
+    pub moves: Vec<ParsedMove>,
+}
 impl Visitor for MovesStorage {
     type Tags = GameMetadata;
     type Movetext = MovesStorage;
-    type Output = Result<(GameMetadata, Vec<ParsedMove>), String>;
+    type Output = Result<ParsedGame, String>;
     // В начале партии теги ставятся дефолтные, то есть None
     fn begin_tags(&mut self) -> std::ops::ControlFlow<Self::Output, Self::Tags> {
         ControlFlow::Continue(GameMetadata::default())
@@ -79,10 +84,13 @@ impl Visitor for MovesStorage {
         if movetext.moves.is_empty() {
             return Err("PGN не содержит ходов".to_string());
         }
-        Ok((movetext.meta, movetext.moves))
+        Ok(ParsedGame {
+            meta: movetext.meta,
+            moves: movetext.moves,
+        })
     }
 }
-pub fn parse_pgn(pgn_str: &str) -> Result<(GameMetadata, Vec<ParsedMove>), AppError> {
+pub fn parse_pgn(pgn_str: &str) -> Result<ParsedGame, AppError> {
     let mut reader = Reader::new(pgn_str.as_bytes());
     let mut visitor = MovesStorage {
         meta: GameMetadata::default(),
@@ -141,7 +149,9 @@ mod tests {
         46. Bxc1 Kxc1 47. Qg5+ Kc2 48. Qxd8 Kc3 49. Qc7+ Kd2 50. f4 Ke2 51. f5 1-0
         "#;
         let result = parse_pgn(pgn);
-        let (meta, moves) = result.expect("valid_pgn распарсился с ошибкой");
+        let parsed_game = result.expect("valid_pgn распарсился с ошибкой");
+        let meta = parsed_game.meta;
+        let moves = parsed_game.moves;
 
         assert_eq!(meta.white.as_deref(), Some("aza2sosal"));
         assert_eq!(meta.black.as_deref(), Some("AriiiiAdnan"));

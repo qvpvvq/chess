@@ -1,3 +1,5 @@
+use crate::service::http::dto::{HttpPgnRequest, SseAnalysisResponse};
+use crate::service::nats::AnalysisRequest;
 use crate::{errors::ApiError, service::nats::get_inbox_and_subscriber};
 use async_nats::Client;
 use async_stream::stream;
@@ -6,38 +8,43 @@ use axum::{
     extract::State,
     response::sse::{Event, KeepAlive, Sse},
 };
+use bytes::Bytes;
+use chess_core::AppError;
 use chess_core::parser::parse_pgn;
-use contracts::errors::AppError;
-use futures_util::{Stream, StreamExt, stream};
-use serde::{Deserialize, Serialize};
-use std::convert::Infallible;
-
-use uuid::Uuid;
-#[derive(Deserialize, Debug, Serialize)]
-pub struct AnalysisRequest {
-    pub pgn: String,
-}
-#[derive(Serialize, Debug, Deserialize)]
-pub struct AnalysisResponse {
-    pub response: String,
-}
+use futures_util::{Stream, StreamExt};
 
 pub async fn handle_analyze(
     State(nats): State<Client>,
-    Json(payload): Json<AnalysisRequest>,
+    Json(payload): Json<HttpPgnRequest>,
 ) -> Result<Sse<impl Stream<Item = Result<Event, ApiError>>>, ApiError> {
-    let (meta, moves) = parse_pgn(&payload.pgn)?;
+    let parsed_game: AnalysisRequest = parse_pgn(&payload.pgn)?.into();
     let subscription = get_inbox_and_subscriber(&nats).await?;
+    let game_bytes: Bytes = serde_json::to_vec(&parsed_game)
+        .map_err(AppError::from)?
+        .into();
+    nats.publish_with_reply("analysis.request", subscription.inbox, game_bytes)
+        .await
+        .map_err(|e| AppError::NatsError(format!("Failed to publish message {e}")))?;
     let mut subscriber = subscription.subscriber;
-    nats.publish_with_reply(
-        "analysis.request",
-        subscription.inbox,
-        serde_json::to_vec(&payload).unwrap().into(),
-    );
-    let stream = stream! { while let Some(msg) = subscriber.next().await {
-         let response: AnalysisResponse = serde_json::from_slice(&*msg.payload).unwrap();
-         let event = Event::default().json_data(response).unwrap();
+    let stream = stream! {
+      while let Some(msg) = subscriber.next().await {
+         let response: SseAnalysisResponse = match serde_json::from_slice(&*msg.payload){
+           Ok(r) => r,
+           Err(e) => {
+             yield Err(AppError::SerializationError(format!("Failed to serialize response: {e}")).into());
+             return
+           }
+        };
+
+         let event = match Event::default().json_data(response) {
+           Ok(r) => r,
+           Err(e) => {
+             yield Err(AppError::SerializationError(format!("Failed to serialize SSE event: {e}")).into());
+             return
+           }
+         };
          yield Ok(event);
-    }};
+      }
+    };
     Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
 }

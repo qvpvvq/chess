@@ -1,3 +1,4 @@
+pub mod errors;
+pub use errors::AppError;
 mod models;
 pub mod parser;
-pub use models::ParsedMove;
