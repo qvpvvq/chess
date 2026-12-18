@@ -1,12 +1,11 @@
 use serde::{Deserialize, Serialize};
 use typify::import_types;
-
 import_types!(
     schema = "../../contracts/dist/all.schema.json",
     derives = [schemars::JsonSchema],
 );
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 pub struct MoveAnalysis {
     pub ply: usize,
     pub chessmove: ParsedMove,
@@ -25,3 +24,13 @@ impl ParsedMove {
         Self { move_uci, move_san }
     }
 }
+
+#[derive(Serialize, Deserialize, Debug)]
+pub enum NatsAnalysisResponse {
+    Progress { result: MoveAnalysis },
+    Final { result: MoveAnalysis },
+    Error { message: String },
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct NatsAnalysisRequest {}
