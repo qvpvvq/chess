@@ -11,9 +11,12 @@ import { AuthModule } from './auth/auth.module';
 import { KeyCloakAuthStrategyModule } from '@app/key-cloak-auth-strategy';
 import { JwtStrategyGuardModule } from '@app/jwt-strategy-guard';
 import { NatsJetstreamModule } from '@app/nats-jetstream';
+import { HealthController } from './health/health.controller';
+import { TerminusModule } from '@nestjs/terminus';
 
 @Module({
   imports: [
+    TerminusModule,
     PrismaModule,
     ConfigModule.forRoot({
       envFilePath: '.env',
@@ -30,7 +33,7 @@ import { NatsJetstreamModule } from '@app/nats-jetstream';
     JwtStrategyGuardModule,
     NatsJetstreamModule
   ],
-  controllers: [],
+  controllers: [HealthController],
   providers: [],
 })
 export class AppModule {}

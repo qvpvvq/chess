@@ -5,6 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { FRONT_END_URL_ENV_TAG, SESSION_SECRET_ENV_TAG } from 'tags/envGlobalTags';
 import session from 'express-session';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 const PORT = process.env.PORT ?? 3007;
 const FRONT_ENT = process.env[FRONT_END_URL_ENV_TAG];
@@ -28,6 +29,17 @@ async function bootstrap() {
       }
     })
   );
+
+  const config = new DocumentBuilder()
+    .setTitle('Chess backend')
+    .setDescription('Бэкэнд сервис для шахматного проекта')
+    .setVersion('1.0')
+    .addTag('chess')
+    .build();
+
+  const documentFactory = () => SwaggerModule.createDocument(app, config);
+
+  SwaggerModule.setup('chess-api', app, documentFactory);
 
   // class-validator class-transformer
   app.useGlobalPipes(

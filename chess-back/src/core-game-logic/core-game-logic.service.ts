@@ -79,7 +79,7 @@ export class CoreGameLogicService {
     private outbox: OutboxService,
   ) {}
 
-  async startGame(user: UserPayload) {
+  async startGame(user: UserPayload): Promise<Game> {
     const chess = new Chess();
 
     const figures = chess
