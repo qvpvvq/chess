@@ -1,3 +1,5 @@
 .idea/
 secret.yaml
 secret.yml
+contracts/dist/
+target/

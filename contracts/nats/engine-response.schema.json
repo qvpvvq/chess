@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chess.local/contracts/nats/engine-response.schema.json",
+  "title": "NatsBotResponseEvent",
+  "oneOf": [
+    {
+      "title": "Ok",
+      "type": "object",
+      "properties": {
+        "status": { "const": "ok" },
+        "gameId": { "$ref": "../common/game-id.schema.json" },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Возвращается тем же, что пришёл в запросе"
+        },
+        "uci": { "$ref": "../common/uci-move.schema.json" },
+        "eval": { "$ref": "../common/eval.schema.json" }
+      },
+      "required": ["status", "gameId", "version", "uci", "eval"]
+    },
+    {
+      "title": "Error",
+      "type": "object",
+      "properties": {
+        "status": { "const": "error" },
+        "gameId": { "$ref": "../common/game-id.schema.json" },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Возвращается тем же, что пришёл в запросе"
+        },
+        "error": { "type": "string" }
+      },
+      "required": ["status", "gameId", "version", "error"]
+    }
+  ]
+}
