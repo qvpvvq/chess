@@ -1,0 +1,11 @@
+# нужен для того чтобы kubernetes не остановил слишком много подов натса
+# что привело бы к нарушению RAFT кворума у JetStream
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: nats
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: nats-pod
