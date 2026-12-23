@@ -1,26 +1,9 @@
 use crate::AppError;
-use contracts::ParsedMove;
+use crate::models::*;
 use pgn_reader::{Reader, SanPlus, Visitor};
-use serde::{Deserialize, Serialize};
 use shakmaty::{Chess, Position, fen::Fen, uci::UciMove};
 use std::ops::ControlFlow;
-#[derive(Default, Debug, Deserialize, Serialize)]
-pub struct GameMetadata {
-    pub white: Option<String>,
-    pub black: Option<String>,
-    pub result: Option<String>,
-    pub event: Option<String>,
-}
-pub struct MovesStorage {
-    meta: GameMetadata,
-    moves: Vec<ParsedMove>,
-    pos: Chess,
-}
-#[derive(Debug, Deserialize, Serialize)]
-pub struct ParsedGame {
-    pub meta: GameMetadata,
-    pub moves: Vec<ParsedMove>,
-}
+
 impl Visitor for MovesStorage {
     type Tags = GameMetadata;
     type Movetext = MovesStorage;

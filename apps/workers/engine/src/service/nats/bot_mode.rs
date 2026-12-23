@@ -1,7 +1,7 @@
 use super::events::NatsBotResponseExt;
+use super::get_jetstream;
 use crate::core::models::AppState;
 use crate::service::nats::nats_handlers::nats_bot_move;
-use async_nats::ConnectOptions;
 use async_nats::jetstream;
 use async_nats::jetstream::consumer::PullConsumer;
 use async_nats::jetstream::{AckKind, Context};
@@ -12,16 +12,8 @@ use futures_util::StreamExt;
 use std::sync::Arc;
 use std::time::Duration;
 use tracing::{error, info, warn};
-
 pub async fn run_nats(state: AppState, nats_url: String) -> Result<(), AppError> {
-    let options = ConnectOptions::new()
-        .retry_on_initial_connect()
-        .max_reconnects(None);
-    let client = options
-        .connect(nats_url) // УБРАТь. ПЕРЕНЕСТИ В Main и передать сюда!!!
-        .await
-        .map_err(|e| AppError::NatsError(format!("failed to connect nats: {e}")))?;
-    let jetstream: Context = jetstream::new(client);
+    let jetstream = get_jetstream(nats_url).await?;
     const MAX_DELAY: u64 = 30;
     let mut attempt: u16 = 0;
     let mut con_delay: u64 = 1;
@@ -57,25 +49,15 @@ enum Outcome {
 }
 
 async fn process_message(subject: &str, msg: &[u8], state: AppState) -> Result<Outcome, AppError> {
-    let response: Outcome = match subject {
-        subj if subj.starts_with("chess.engine.analysis") => {
-            warn!("analysis not realised yet, terminated: {subj}");
-            Outcome::Terminate
-        }
-        subj if subj.starts_with("chess.engine.request") => {
-            let request = serde_json::from_slice::<NatsBotRequestEvent>(msg)
-                .map_err(|e| AppError::InvalidNatsRequest(format!("Невалидный запрос {e}")))?;
-            let subject_response = format!("chess.engine.response.{}", request.game_id.as_str());
-            let result: NatsBotResponseEvent = nats_bot_move(state, request).await?;
+    let response: Outcome = {
+        let request = serde_json::from_slice::<NatsBotRequestEvent>(msg)
+            .map_err(|e| AppError::InvalidNatsRequest(format!("Невалидный запрос {e}")))?;
+        let subject_response = format!("chess.engine.response.{}", request.game_id.as_str());
+        let result: NatsBotResponseEvent = nats_bot_move(state, request).await?;
 
-            Outcome::Reply {
-                payload: result,
-                subject: subject_response,
-            }
-        }
-        _other => {
-            warn!("Неизвестный subject, terminated: {subject}");
-            Outcome::Terminate
+        Outcome::Reply {
+            payload: result,
+            subject: subject_response,
         }
     };
     Ok(response)

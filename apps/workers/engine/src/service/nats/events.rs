@@ -1,6 +1,6 @@
 use crate::core::models::Eval as CoreEval;
 use contracts::Eval as ContractEval;
-use contracts::NatsBotResponseEvent;
+use contracts::{NatsAnalysisResponse, NatsBotResponseEvent};
 impl From<CoreEval> for ContractEval {
     fn from(c: CoreEval) -> Self {
         match c {

@@ -321,6 +321,7 @@ dependencies = [
 name = "chess-contracts"
 version = "0.1.0"
 dependencies = [
+ "chess-core",
  "regress",
  "schemars",
  "serde",
@@ -333,7 +334,6 @@ dependencies = [
 name = "chess-core"
 version = "0.1.0"
 dependencies = [
- "chess-contracts",
  "pgn-reader",
  "serde",
  "serde_json",

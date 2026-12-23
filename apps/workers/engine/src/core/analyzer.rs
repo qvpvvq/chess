@@ -1,6 +1,6 @@
 use crate::core::models::{Eval, Move};
-use chess_core::AppError;
-use contracts::{MoveAnalysis, ParsedMove};
+use chess_core::{AppError, ParsedMove};
+use contracts::MoveAnalysis;
 use stockfish::{EvalType, Stockfish};
 pub struct Analyzer {
     engine: Stockfish,
