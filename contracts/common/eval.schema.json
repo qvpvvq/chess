@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chess.local/contracts/common/eval.schema.json",
+  "title": "Eval",
+  "description": "Оценка шахматной позиции, возвращаемая движком.",
+  "oneOf": [
+    {
+      "title": "Cp",
+      "description": "Оценка в сантипешках (150 = перевес белых в 1.5 пешки).",
+      "type": "object",
+      "properties": {
+        "type": { "const": "cp" },
+        "value": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "required": ["type", "value"]
+    },
+    {
+      "title": "Mate",
+      "description": "Форсированный мат через указанное количество ходов.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "mate" },
+        "value": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "required": ["type", "value"]
+    }
+  ]
+}

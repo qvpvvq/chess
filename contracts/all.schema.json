@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chess.local/contracts/all.schema.json",
+  "title": "Contracts",
+  "type": "object",
+  "properties": {
+    "engineRequest": { "$ref": "nats/engine-request.schema.json" },
+    "engineResponse": { "$ref": "nats/engine-response.schema.json" }
+  }
+}

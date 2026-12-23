@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chess.local/contracts/nats/engine-request.schema.json",
+  "title": "NatsBotRequestEvent",
+  "type": "object",
+  "properties": {
+    "gameId": { "$ref": "../common/game-id.schema.json" },
+    "version": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "fen": {
+      "title": "Fen",
+      "type": "string",
+      "minLength": 1,
+      "description": "Снапшот всей доски в FEN"
+    },
+    "color": { "$ref": "../common/color.schema.json" },
+    "history": {
+      "type": "array",
+      "description": "История ходов в UCI формате",
+      "items": { "$ref": "../common/uci-move.schema.json" }
+    }
+  },
+  "required": ["gameId", "version", "fen", "color", "history"]
+}
