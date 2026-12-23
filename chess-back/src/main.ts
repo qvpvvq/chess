@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { FRONT_END_URL_ENV_TAG, SESSION_SECRET_ENV_TAG } from 'tags/envGlobalTags';
 import session from 'express-session';
@@ -10,9 +11,10 @@ const FRONT_ENT = process.env[FRONT_END_URL_ENV_TAG];
 const SESSION_SECRET_CODE = process.env[SESSION_SECRET_ENV_TAG];
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.use(cookieParser())
+  app.set('trust proxy', true);
   app.use(
     session({
       secret: SESSION_SECRET_CODE!,
