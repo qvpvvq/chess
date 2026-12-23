@@ -1,9 +1,7 @@
+use crate::core::models::{Eval, Move};
+use chess_core::AppError;
+use contracts::{MoveAnalysis, ParsedMove};
 use stockfish::{EvalType, Stockfish};
-
-use crate::{
-    core::models::{Eval, Move, MoveAnalysis, ParsedMove},
-    errors::AppError,
-};
 pub struct Analyzer {
     engine: Stockfish,
 }
@@ -51,7 +49,7 @@ impl Analyzer {
                 ply: i + 1,
                 chessmove: ParsedMove::new(uci_move, mv.move_san),
                 best_move,
-                eval,
+                eval: eval.into(),
             };
 
             println!(

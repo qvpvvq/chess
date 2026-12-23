@@ -6,7 +6,9 @@ edition = "2024"
 [dependencies]
 regress = "0.12.0"
 schemars = "0.8.22"
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
+thiserror = { workspace = true }
+serde_json = { workspace = true }
 typify = "0.10.2"
 
 [dev-dependencies]

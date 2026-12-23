@@ -36,6 +36,28 @@ name = "analys-frontend"
 version = "0.1.0"
 
 [[package]]
+name = "analyzer-backend"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-nats",
+ "async-stream",
+ "axum",
+ "bytes",
+ "chess-contracts",
+ "chess-core",
+ "dotenvy",
+ "futures-util",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
 name = "anyhow"
 version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -81,6 +103,28 @@ dependencies = [
  "tracing",
  "tryhard",
  "url",
+]
+
+[[package]]
+name = "async-stream"
+version = "0.3.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b5a71a6f37880a80d1d7f19efd781e4b5de42c88f0722cc13bcb6cc2cfe8476"
+dependencies = [
+ "async-stream-impl",
+ "futures-core",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "async-stream-impl"
+version = "0.3.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c7c24de15d275a1ecfd47a380fb4d5ec9bfe0933f309ed5e705b775596a3574d"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -261,12 +305,11 @@ dependencies = [
  "axum",
  "bytes",
  "chess-contracts",
+ "chess-core",
  "dotenvy",
  "futures-util",
- "pgn-reader",
  "serde",
  "serde_json",
- "shakmaty",
  "stockfish",
  "thiserror",
  "tokio",
@@ -282,7 +325,20 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "thiserror",
  "typify",
+]
+
+[[package]]
+name = "chess-core"
+version = "0.1.0"
+dependencies = [
+ "chess-contracts",
+ "pgn-reader",
+ "serde",
+ "serde_json",
+ "shakmaty",
+ "thiserror",
 ]
 
 [[package]]
@@ -860,6 +916,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a"
 dependencies = [
  "cfg-if",
+ "futures-util",
  "wasm-bindgen",
 ]
 
@@ -2304,6 +2361,17 @@ name = "utf_types"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
+
+[[package]]
+name = "uuid"
+version = "1.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
+dependencies = [
+ "getrandom 0.4.4",
+ "js-sys",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "uuid-simd"

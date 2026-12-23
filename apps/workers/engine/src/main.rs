@@ -1,16 +1,11 @@
 mod config;
 mod core;
-mod errors;
 mod service;
 use crate::service::nats::run_nats;
 use anyhow::Context;
-use axum::{
-    Router,
-    routing::{get, post},
-};
+use axum::{Router, routing::get};
 use config::Config;
 use core::Analyzer;
-use service::http::{handle_analyze_full_game, handle_bot_move};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use tracing_subscriber::EnvFilter;
@@ -33,6 +28,7 @@ async fn main() -> Result<(), anyhow::Error> {
         .with_context(|| format!("Failed to run Stockfish with path: {stockfish_path_str}"))?;
     let state: Arc<Mutex<Analyzer>> = Arc::new(Mutex::new(analyzer));
     tracing::info!("state initialized");
+
     // NATS worker init
     let nats_state = Arc::clone(&state);
     let nats_handle = tokio::spawn(async move { run_nats(nats_state, config.nats_url).await });
