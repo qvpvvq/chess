@@ -1,5 +1,5 @@
-use crate::core::{bot::bot_move, models::AppState};
-use chess_core::AppError;
+use crate::core::{Analyzer, bot::bot_move, models::AppState};
+use chess_core::{AppError, ParsedMove};
 use contracts::{NatsBotRequestEvent, NatsBotResponseEvent, UciMove};
 
 pub async fn nats_bot_move(

@@ -5,7 +5,7 @@ use stockfish::{EvalType, Stockfish};
 pub struct Analyzer {
     engine: Stockfish,
 }
-
+use tokio::sync::mpsc;
 impl Analyzer {
     pub fn new(path_to_engine: &str) -> Result<Self, AppError> {
         let mut engine = Stockfish::new(path_to_engine)
@@ -19,11 +19,11 @@ impl Analyzer {
         })?;
         Ok(Self { engine })
     }
-    pub fn analyze_from_uci(
+    pub async fn analyze_from_uci(
         &mut self,
         moves: Vec<ParsedMove>,
-    ) -> Result<Vec<MoveAnalysis>, AppError> {
-        let mut results: Vec<MoveAnalysis> = Vec::new();
+        tx: mpsc::Sender<MoveAnalysis>,
+    ) -> Result<(), AppError> {
         self.engine
             .reset_position()
             .map_err(|_| AppError::EngineError("Не удалось сбросить позицию".to_string()))?;
@@ -60,9 +60,11 @@ impl Analyzer {
                 result.best_move,
                 result.eval
             );
-            results.push(result);
+            tx.send(result).await.map_err(|e| {
+                AppError::EngineError(format!("Канал анализа закрыт: получатель отключился. {e}"))
+            })?;
         }
-        Ok(results)
+        Ok(())
     }
 
     pub fn get_move_from_fen(&mut self, fen: String) -> Result<(Move, Eval), AppError> {

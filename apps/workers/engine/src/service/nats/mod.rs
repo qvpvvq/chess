@@ -2,6 +2,7 @@ mod analysis_mode;
 mod bot_mode;
 mod events;
 mod nats_handlers;
+pub use self::analysis_mode::listen_analysis_subject;
 pub use self::bot_mode::run_nats;
 use async_nats::jetstream::{self, Context};
 use async_nats::{Client, ConnectOptions};

@@ -1,10 +1,10 @@
 mod config;
 mod core;
 mod service;
-use crate::service::nats::run_nats;
+use crate::service::nats::{listen_analysis_subject, run_nats};
 use anyhow::Context;
 use axum::{Router, routing::get};
-use config::Config;
+use config::{Config, Mode};
 use core::Analyzer;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -31,8 +31,30 @@ async fn main() -> Result<(), anyhow::Error> {
 
     // NATS worker init
     let nats_state = Arc::clone(&state);
-    let nats_handle = tokio::spawn(async move { run_nats(nats_state, config.nats_url).await });
 
+    let nats_url = config.nats_url.clone();
+
+    let nats_handle = match config.worker_mode {
+        Mode::Bot => {
+            let state = Arc::clone(&state);
+            tokio::spawn(async move {
+                if let Err(e) = run_nats(state, nats_url).await {
+                    tracing::error!("run_nats failed: {e}");
+                }
+            })
+        }
+        Mode::Analysis => {
+            let nats_arc = crate::service::nats::get_nats_client(nats_url)
+                .await
+                .unwrap();
+            let state = Arc::clone(&state);
+            tokio::spawn(async move {
+                if let Err(e) = listen_analysis_subject(&nats_arc, state).await {
+                    tracing::error!("listen_analysis_subject failed: {e}");
+                }
+            })
+        }
+    };
     //HTTP init
     let app = Router::new().route("/health", get(|| async { "OK" }));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
@@ -43,8 +65,7 @@ async fn main() -> Result<(), anyhow::Error> {
     tokio::select! {
         res = nats_handle => {
             match res {
-                Ok(Ok(())) => tracing::error!("NATS task terminated unexpectedly"),
-                Ok(Err(e)) => tracing::error!("NATS task failed: {e}"),
+                Ok(_) => tracing::error!("NATS task terminated unexpectedly"),
                 Err(join) => tracing::error!("NATS task panicked/was canceled: {join}"),
             }
             anyhow::bail!("NATS task was stopped")

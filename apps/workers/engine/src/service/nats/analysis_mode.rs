@@ -1,12 +1,10 @@
-use std::{clone, fmt::format};
-
-use crate::service::nats::get_nats_client;
+use crate::core::models::AppState;
 use async_nats::Client;
 use chess_core::{AppError, ParsedGame};
-use contracts::{ANALYSIS_REQUEST_SUBJECT, NatsAnalysisResponse};
+use contracts::{ANALYSIS_REQUEST_SUBJECT, MoveAnalysis, NatsAnalysisResponse};
 use futures_util::StreamExt;
-
-pub async fn listen_analysis_subject(nats: &Client) -> Result<(), AppError> {
+use tokio::sync::mpsc;
+pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(), AppError> {
     let mut subscriber = nats
         .subscribe(ANALYSIS_REQUEST_SUBJECT)
         .await
@@ -32,8 +30,24 @@ pub async fn listen_analysis_subject(nats: &Client) -> Result<(), AppError> {
                 continue;
             }
         };
+        let Some(reply) = msg.reply.clone() else {
+            tracing::warn!("Request without reply subject, ignoring");
+            continue;
+        };
+        let (tx, mut rx) = mpsc::channel::<MoveAnalysis>(32);
+        let state = state.clone();
+        let analysis_task = tokio::spawn(async move {
+            let mut engine = state.lock().await;
+            if let Err(e) = engine.analyze_from_uci(request.moves, tx).await {
+                tracing::error!("Ошибка анализа: {e}");
+            }
+        });
 
-        nats_analysis(request)
+        while let Some(analysis) = rx.recv().await {
+            let response = NatsAnalysisResponse::Progress { result: analysis };
+            let payload: Vec<u8> = response.try_into().unwrap();
+            nats.publish(reply.clone(), payload.into()).await.unwrap();
+        }
     }
 
     Ok(())

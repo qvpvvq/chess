@@ -54,6 +54,7 @@ services:
     environment:
       NATS_URL: nats://nats:4222
       STOCKFISH_PATH: /usr/local/bin/stockfish
+      WORKER_MODE: "ANALYSIS"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
       interval: 10s
