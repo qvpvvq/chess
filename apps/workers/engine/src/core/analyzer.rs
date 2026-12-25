@@ -29,18 +29,23 @@ impl Analyzer {
             .map_err(|_| AppError::EngineError("Не удалось сбросить позицию".to_string()))?;
         for (i, mv) in moves.into_iter().enumerate() {
             let uci_move = mv.move_uci;
+            let start = std::time::Instant::now();
             let engine_output = self.engine.go().map_err(|e| {
                 AppError::EngineError(format!("Движку не удалось проанализировать ход: {e}"))
             })?;
+            let elapsed = start.elapsed();
+            tracing::info!("go() took {:?}", elapsed);
             self.engine
                 .play_move(&uci_move)
                 .map_err(|e| AppError::EngineError(format!("Ошибка движка: {e}")))?;
-
+            let engine_output_after_move = self.engine.go().map_err(|e| {
+                AppError::EngineError(format!("Движку не удалось проанализировать ход: {e}"))
+            })?;
             println!("Сходило");
 
             let best_move = engine_output.best_move().to_string();
-            let move_rate = engine_output.eval().value();
-            let eval = match engine_output.eval().eval_type() {
+            let move_rate = engine_output_after_move.eval().value();
+            let eval = match engine_output_after_move.eval().eval_type() {
                 EvalType::Centipawn => Eval::Cp(move_rate),
                 EvalType::Mate => Eval::Mate(move_rate),
             };

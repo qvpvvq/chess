@@ -30,8 +30,6 @@ async fn main() -> Result<(), anyhow::Error> {
     tracing::info!("state initialized");
 
     // NATS worker init
-    let nats_state = Arc::clone(&state);
-
     let nats_url = config.nats_url.clone();
 
     let nats_handle = match config.worker_mode {
