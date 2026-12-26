@@ -12,6 +12,7 @@ use futures_util::StreamExt;
 use std::sync::Arc;
 use std::time::Duration;
 use tracing::{error, info, warn};
+
 pub async fn run_nats(state: AppState, nats_url: String) -> Result<(), AppError> {
     let jetstream = get_jetstream(nats_url).await?;
     const MAX_DELAY: u64 = 30;
@@ -40,6 +41,7 @@ pub async fn run_nats(state: AppState, nats_url: String) -> Result<(), AppError>
         con_delay = (con_delay * 2).min(MAX_DELAY);
     }
 }
+
 enum Outcome {
     Reply {
         subject: String,
@@ -49,19 +51,27 @@ enum Outcome {
 }
 
 async fn process_message(subject: &str, msg: &[u8], state: AppState) -> Result<Outcome, AppError> {
-    let response: Outcome = {
-        let request = serde_json::from_slice::<NatsBotRequestEvent>(msg)
-            .map_err(|e| AppError::InvalidNatsRequest(format!("Невалидный запрос {e}")))?;
-        let subject_response = format!("chess.engine.response.{}", request.game_id.as_str());
-        let result: NatsBotResponseEvent = nats_bot_move(state, request).await?;
-
-        Outcome::Reply {
-            payload: result,
-            subject: subject_response,
+    let response: Outcome = match subject {
+        subj if subj.starts_with("chess.engine.analysis") => {
+            warn!("analysis not realised yet, terminated: {subj}");
+            Outcome::Terminate
         }
+        subj if subj.starts_with("chess.engine.request") => {
+            let request = serde_json::from_slice::<NatsBotRequestEvent>(msg)
+                .map_err(|e| AppError::InvalidNatsRequest(format!("Невалидный запрос {e}")))?;
+            let subject_response = format!("chess.engine.response.{}", request.game_id.as_str());
+            let result: NatsBotResponseEvent = nats_bot_move(state, request).await?;
+
+            Outcome::Reply {
+                payload: result,
+                subject: subject_response,
+            }
+        }
+        _ => Outcome::Terminate,
     };
     Ok(response)
 }
+
 async fn publish_message(
     msg: NatsBotResponseEvent,
     jetstream: &Context,
@@ -92,6 +102,7 @@ async fn publish_message(
 
     Ok(())
 }
+
 async fn consume(jetstream: &Context, state: &AppState) -> Result<(), AppError> {
     let consumer: PullConsumer = jetstream
         .get_consumer_from_stream("engine_worker", "CHESS")
@@ -130,7 +141,7 @@ async fn consume(jetstream: &Context, state: &AppState) -> Result<(), AppError> 
             };
         match output {
             Outcome::Reply { subject, payload } => {
-                match publish_message(payload, &jetstream, subject).await {
+                match publish_message(payload, jetstream, subject).await {
                     Ok(()) => ack(&msg, AckKind::Ack).await,
                     Err(e) => {
                         let delivered = msg.info().map(|i| i.delivered).unwrap_or(1);
@@ -148,6 +159,7 @@ async fn consume(jetstream: &Context, state: &AppState) -> Result<(), AppError> 
     }
     Ok(())
 }
+
 async fn ack(msg: &jetstream::Message, kind: AckKind) {
     if let Err(e) = msg.ack_with(kind).await {
         warn!("Не удалось подтвердить сообщение ({kind:?}): {e}");

@@ -37,3 +37,5 @@ impl TryFrom<NatsAnalysisResponse> for Vec<u8> {
 }
 
 pub const ANALYSIS_REQUEST_SUBJECT: &str = "analysis.request";
+#[derive(Serialize, Deserialize, Debug)]
+pub struct NatsAnalysisRequest {}

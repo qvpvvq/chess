@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: 1byte1/dev-docker-repo:back-1.3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { containerPort: 3008, name: back-port }
+          envFrom:
+            - secretRef:
+                name: backend-secret
+          env:
+            # --- подключение к бд ---
+            - name: DB_USER
+              valueFrom: {
+                secretKeyRef: { name: postgres-secret, key: POSTGRES_USER }
+              }
+            - name: DB_PASSWORD
+              valueFrom: {
+                secretKeyRef: { name: postgres-secret, key: POSTGRES_PASSWORD }
+              }
+            - name: DB_DATABASE
+              valueFrom: {
+                secretKeyRef: { name: postgres-secret, key: POSTGRES_DB }
+              }
+            - name: DATABASE_URL
+              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@postgres:5432/$(DB_DATABASE)?schema=public"
+            - name: PORT
+              value: "3008"
+
+            # --- остальные env переменные ---
+            - name: APP_URL
+              value: http://api.localhost
+            - {name: NATS_URL, value: "nats://nats-service:4222"}
+            - { name: FRONT_END_URL, value: "http://localhost:3000" }
+
+          readinessProbe:
+            tcpSocket:
+              port: back-port
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi

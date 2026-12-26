@@ -1,6 +1,7 @@
 mod config;
 mod core;
 mod service;
+
 use crate::service::nats::{listen_analysis_subject, run_nats};
 use anyhow::Context;
 use axum::{Router, routing::get};
@@ -53,7 +54,8 @@ async fn main() -> Result<(), anyhow::Error> {
             })
         }
     };
-    //HTTP init
+
+    // HTTP init
     let app = Router::new().route("/health", get(|| async { "OK" }));
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await

@@ -29,7 +29,7 @@ COPY . .
 RUN pnpm exec prisma generate
 RUN pnpm run build
 
-RUN pnpm prune --prod
+RUN CI=true pnpm prune --prod
 
 # ============================
 # Stage 2: Runtime

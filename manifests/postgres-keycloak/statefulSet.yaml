@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-keycloak
+spec:
+  serviceName: postgres-keycloak-service
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-keycloak-pod
+  template:
+    metadata:
+      labels:
+        app: postgres-keycloak-pod
+    spec:
+      containers:
+        - name: postgres-keycloak
+          image: postgres:16-alpine
+          ports:
+            - { containerPort: 5432, name: pg-kc-port }
+          envFrom:
+            - secretRef:
+                name: postgres-keycloak-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 5Gi
