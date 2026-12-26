@@ -2,8 +2,8 @@
 FROM rust:1.97-slim-bookworm AS chef
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    pkg-config libssl-dev \
-    && rm -rf /var/lib/apt/lists/*
+  pkg-config libssl-dev \
+  && rm -rf /var/lib/apt/lists/*
 RUN cargo install cargo-chef --locked
 
 FROM chef AS planner
@@ -25,10 +25,10 @@ FROM debian:bookworm-slim
 # Устанавливаем runtime-зависимости и wget для загрузки Stockfish
 # Runtime-зависимости + Stockfish из репозитория Debian (без скачивания с GitHub)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    libssl3 \
-    stockfish \
-    && rm -rf /var/lib/apt/lists/*
+  ca-certificates \
+  libssl3 \
+  stockfish \
+  && rm -rf /var/lib/apt/lists/*
 
 ENV STOCKFISH_PATH=/usr/games/stockfish
 
