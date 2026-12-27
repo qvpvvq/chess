@@ -53,7 +53,7 @@ services:
     restart: unless-stopped
     environment:
       NATS_URL: nats://nats:4222
-      STOCKFISH_PATH: /usr/local/bin/stockfish
+      STOCKFISH_PATH: /usr/games/stockfish
       WORKER_MODE: "ANALYSIS"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
