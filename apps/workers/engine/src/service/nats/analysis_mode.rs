@@ -3,11 +3,52 @@ use async_nats::Client;
 use chess_core::{AppError, ParsedGame};
 use contracts::{ANALYSIS_REQUEST_SUBJECT, MoveAnalysis, NatsAnalysisResponse};
 use futures_util::StreamExt;
-use std::sync::Arc;
 use tokio::sync::mpsc;
+
+const ANALYSIS_QUEUE_GROUP: &str = "analysis-workers";
+
+async fn publish_response(
+    nats: &Client,
+    reply: async_nats::Subject,
+    response: NatsAnalysisResponse,
+) -> Result<(), AppError> {
+    let payload: Vec<u8> = response.try_into()?;
+    nats.publish(reply, payload.into())
+        .await
+        .map_err(|e| AppError::NatsError(format!("Failed to publish analysis response: {e}")))?;
+    nats.flush()
+        .await
+        .map_err(|e| AppError::NatsError(format!("Failed to flush analysis response: {e}")))
+}
+
+async fn send_response(
+    nats: &Client,
+    reply: async_nats::Subject,
+    response: NatsAnalysisResponse,
+) -> bool {
+    match publish_response(nats, reply, response).await {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!("Failed to publish analysis response: {e}");
+            false
+        }
+    }
+}
+
+async fn send_error(nats: &Client, reply: async_nats::Subject, message: impl Into<String>) -> bool {
+    send_response(
+        nats,
+        reply,
+        NatsAnalysisResponse::Error {
+            message: message.into(),
+        },
+    )
+    .await
+}
+
 pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(), AppError> {
     let mut subscriber = nats
-        .subscribe(ANALYSIS_REQUEST_SUBJECT)
+        .queue_subscribe(ANALYSIS_REQUEST_SUBJECT, ANALYSIS_QUEUE_GROUP.to_string())
         .await
         .map_err(|e| AppError::NatsError(format!("Invalid subject: {e}")))?;
 
@@ -16,17 +57,7 @@ pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(
             Ok(r) => r,
             Err(e) => {
                 if let Some(reply) = msg.reply.clone() {
-                    if let Ok(payload) = Vec::<u8>::try_from(NatsAnalysisResponse::Error {
-                        message: format!("Invalid request: {e}"),
-                    }) {
-                        if let Err(e) = nats.publish(reply, payload.into()).await {
-                            tracing::warn!(
-                                "Falied to publish error message to {:?}: {}",
-                                msg.reply,
-                                e
-                            )
-                        };
-                    }
+                    send_error(nats, reply, format!("Invalid request: {e}")).await;
                 }
                 continue;
             }
@@ -35,32 +66,49 @@ pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(
             tracing::warn!("Request without reply subject, ignoring");
             continue;
         };
+
+        let total_moves = request.moves.len();
+        if total_moves == 0 {
+            send_error(nats, reply, "Game has no moves to analyze").await;
+            continue;
+        }
+
         let (tx, mut rx) = mpsc::channel::<MoveAnalysis>(1);
-        let state = Arc::clone(&state);
+        let state = state.clone();
         let analysis_task = tokio::spawn(async move {
             let mut engine = state.lock().await;
-            if let Err(e) = engine.analyze_from_uci(request.moves, tx).await {
-                tracing::error!("Ошибка анализа: {e}");
-            }
+            engine.analyze_from_uci(request.moves, tx).await
         });
 
-        while let Some(analysis) = rx.recv().await {
-            let response = NatsAnalysisResponse::Progress { result: analysis };
-            let payload: Vec<u8> = response.try_into().unwrap();
-            if let Err(e) = nats.publish(reply.clone(), payload.into()).await {
-                tracing::error!("publish failed: {e}");
-                break;
-            }
-            if let Err(e) = nats.flush().await {
-                tracing::error!("flush failed: {e}");
-                break;
+        let mut reply_available = true;
+        {
+            while let Some(analysis) = rx.recv().await {
+                let response = if analysis.ply == total_moves {
+                    NatsAnalysisResponse::Final { result: analysis }
+                } else {
+                    NatsAnalysisResponse::Progress { result: analysis }
+                };
+                if !send_response(nats, reply.clone(), response).await {
+                    reply_available = false;
+                    break;
+                }
             }
         }
 
-        // Только ПОСЛЕ закрытия канала ждём задачу
         match analysis_task.await {
-            Ok(()) => tracing::info!("analysis task completed"),
-            Err(e) => tracing::error!("analysis task panicked: {e}"),
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                tracing::error!("Ошибка анализа: {e}");
+                if reply_available {
+                    send_error(nats, reply, e.to_string()).await;
+                }
+            }
+            Err(e) => {
+                tracing::error!("Analysis task failed: {e}");
+                if reply_available {
+                    send_error(nats, reply, "Analysis task failed").await;
+                }
+            }
         }
     }
 
