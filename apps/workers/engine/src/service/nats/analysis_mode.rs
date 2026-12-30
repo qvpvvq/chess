@@ -57,7 +57,10 @@ pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(
             Ok(r) => r,
             Err(e) => {
                 if let Some(reply) = msg.reply.clone() {
+                    tracing::error!(inbox = %reply, "Invalid analysis request: {e}");
                     send_error(nats, reply, format!("Invalid request: {e}")).await;
+                } else {
+                    tracing::error!("Invalid analysis request without reply subject: {e}");
                 }
                 continue;
             }
@@ -69,6 +72,7 @@ pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(
 
         let total_moves = request.moves.len();
         if total_moves == 0 {
+            tracing::error!(inbox = %reply, "Analysis request has no moves");
             send_error(nats, reply, "Game has no moves to analyze").await;
             continue;
         }
@@ -94,17 +98,17 @@ pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(
                 }
             }
         }
-
+        drop(rx);
         match analysis_task.await {
             Ok(Ok(())) => {}
             Ok(Err(e)) => {
-                tracing::error!("Ошибка анализа: {e}");
+                tracing::error!(inbox = %reply, "Ошибка анализа: {e}");
                 if reply_available {
                     send_error(nats, reply, e.to_string()).await;
                 }
             }
             Err(e) => {
-                tracing::error!("Analysis task failed: {e}");
+                tracing::error!(inbox = %reply, "Analysis task failed: {e}");
                 if reply_available {
                     send_error(nats, reply, "Analysis task failed").await;
                 }
