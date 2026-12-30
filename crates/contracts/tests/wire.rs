@@ -1,11 +1,11 @@
 use chess_contracts::{Color, Eval, NatsBotRequestEvent, NatsBotResponseEvent};
-use serde::{de::DeserializeOwned, Serialize};
-use serde_json::{json, Value};
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::{Value, json};
 
 /// Парсится, и обратная сериализация даёт тот же JSON (формат на проводе не уехал).
 fn roundtrip<T: DeserializeOwned + Serialize>(v: Value) {
-    let parsed: T = serde_json::from_value(v.clone())
-        .unwrap_or_else(|e| panic!("не распарсилось {v}: {e}"));
+    let parsed: T =
+        serde_json::from_value(v.clone()).unwrap_or_else(|e| panic!("не распарсилось {v}: {e}"));
     assert_eq!(serde_json::to_value(&parsed).unwrap(), v);
 }
 
@@ -108,12 +108,12 @@ fn request_invalid_values() {
         ("color", json!("White")),
         ("color", json!("red")),
         ("history", json!("e2e4")),
-        ("history", json!(["e2e9"])),     // горизонтали 9 нет
+        ("history", json!(["e2e9"])), // горизонтали 9 нет
         ("history", json!(["i2k9"])),
-        ("history", json!(["E2E4"])),     // регистр
-        ("history", json!(["e2e4e5"])),   // длинный
-        ("history", json!(["e7e8x"])),    // нет такой фигуры
-        ("history", json!(["0000"])),     // нулевой ход
+        ("history", json!(["E2E4"])),   // регистр
+        ("history", json!(["e2e4e5"])), // длинный
+        ("history", json!(["e7e8x"])),  // нет такой фигуры
+        ("history", json!(["0000"])),   // нулевой ход
         ("history", json!(["e2e4", ""])),
     ];
     for (field, val) in cases {
