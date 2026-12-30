@@ -19,6 +19,11 @@ pub async fn handle_analyze(
 ) -> Result<Sse<impl Stream<Item = Result<Event, ApiError>>>, ApiError> {
     let parsed_game = parse_pgn(&payload.pgn)?;
     let subscription = get_inbox_and_subscriber(&nats).await?;
+    tracing::debug!(
+        inbox = %subscription.inbox,
+        payload = ?parsed_game,
+        "Analysis request received"
+    );
     let game_bytes: Bytes = serde_json::to_vec(&parsed_game)
         .map_err(AppError::from)?
         .into();

@@ -8,14 +8,15 @@ use axum::{
 use std::{env, path::Path};
 
 use service::http::handlers::handle_analyze;
+use tracing_subscriber::EnvFilter;
 
 use crate::service::nats::get_nats_client;
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
-    tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::INFO)
-        .init();
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("warn,analyzer_backend=info"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
     let env_path = Path::new(env!("CARGO_MANIFEST_DIR")).join(".env");
     dotenvy::from_path(env_path).context("File .env is not found in crate folder")?;
     let nats_url = env::var("NATS_URL").context("Env variable `NATS_URL` not set")?;
