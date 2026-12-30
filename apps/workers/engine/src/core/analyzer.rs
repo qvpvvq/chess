@@ -24,28 +24,33 @@ impl Analyzer {
         moves: Vec<ParsedMove>,
         tx: mpsc::Sender<MoveAnalysis>,
     ) -> Result<(), AppError> {
+        if moves.is_empty() {
+            return Ok(());
+        }
+
         self.engine
             .reset_position()
             .map_err(|_| AppError::EngineError("Не удалось сбросить позицию".to_string()))?;
+        let start = std::time::Instant::now();
+        let mut prev = self.engine.go().map_err(|e| {
+            AppError::EngineError(format!("Движку не удалось проанализировать позицию: {e}"))
+        })?;
+        tracing::debug!(elapsed = ?start.elapsed(), "initial go() completed");
+
         for (i, mv) in moves.into_iter().enumerate() {
             let uci_move = mv.move_uci;
-            let start = std::time::Instant::now();
-            let engine_output = self.engine.go().map_err(|e| {
-                AppError::EngineError(format!("Движку не удалось проанализировать ход: {e}"))
-            })?;
-            let elapsed = start.elapsed();
-            tracing::info!("go() took {:?}", elapsed);
             self.engine
                 .play_move(&uci_move)
                 .map_err(|e| AppError::EngineError(format!("Ошибка движка: {e}")))?;
-            let engine_output_after_move = self.engine.go().map_err(|e| {
+            let start = std::time::Instant::now();
+            let current = self.engine.go().map_err(|e| {
                 AppError::EngineError(format!("Движку не удалось проанализировать ход: {e}"))
             })?;
-            println!("Сходило");
+            tracing::debug!(ply = i + 1, elapsed = ?start.elapsed(), "go() completed");
 
-            let best_move = engine_output.best_move().to_string();
-            let move_rate = engine_output_after_move.eval().value();
-            let eval = match engine_output_after_move.eval().eval_type() {
+            let best_move = prev.best_move().to_string();
+            let move_rate = current.eval().value();
+            let eval = match current.eval().eval_type() {
                 EvalType::Centipawn => Eval::Cp(move_rate),
                 EvalType::Mate => Eval::Mate(move_rate),
             };
@@ -57,17 +62,18 @@ impl Analyzer {
                 eval: eval.into(),
             };
 
-            println!(
-                " {} ход, {} полуход: {} | Лучший ход: {} | Оценка позиции белых: {:?}",
-                result.ply.div_ceil(2),
-                result.ply,
-                result.chessmove.move_uci,
-                result.best_move,
-                result.eval
+            tracing::debug!(
+                move_number = result.ply.div_ceil(2),
+                ply = result.ply,
+                chessmove = %result.chessmove.move_uci,
+                best_move = %result.best_move,
+                eval = ?result.eval,
+                "move analyzed"
             );
             tx.send(result).await.map_err(|e| {
                 AppError::EngineError(format!("Канал анализа закрыт: получатель отключился. {e}"))
             })?;
+            prev = current;
         }
         Ok(())
     }
