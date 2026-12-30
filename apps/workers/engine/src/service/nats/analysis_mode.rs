@@ -102,7 +102,7 @@ pub async fn listen_analysis_subject(nats: &Client, state: AppState) -> Result<(
         match analysis_task.await {
             Ok(Ok(())) => {}
             Ok(Err(e)) => {
-                tracing::error!(inbox = %reply, "Ошибка анализа: {e}");
+                tracing::error!(inbox = %reply, "Analysis failed: {e}");
                 if reply_available {
                     send_error(nats, reply, e.to_string()).await;
                 }
